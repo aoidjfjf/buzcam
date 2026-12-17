@@ -173,6 +173,18 @@ class UsbLink:
         except self.err:
             return b""
 
+    def reset(self):
+        """Uçları ve aygıtı USB düzeyinde sıfırlar."""
+        for ep in (self.out, self.inp):
+            try:
+                self.dev.clear_halt(ep.bEndpointAddress)
+            except Exception as e:
+                log.info("clear_halt: %s", e)
+        try:
+            self.dev.reset()
+        except Exception as e:
+            log.info("reset: %s", e)
+
     def close(self):
         try:
             self.util.release_interface(self.dev, self.intf)
@@ -222,9 +234,11 @@ class LinkPanel(Panel):
                 self.close()
         raise last
 
-    def ask(self, packet, size, good):
+    def ask(self, packet, size, good, tries=3):
+        if not self.link:
+            raise PanelError("Ekrana bağlantı yok.")
         reply = b""
-        for _ in range(3):
+        for _ in range(tries):
             self.link.write(packet)
             time.sleep(0.2)
             reply = self.link.read(size, 1500)
@@ -249,13 +263,59 @@ class BulkPanel(LinkPanel):
     def hello(self):
         req = bytearray(64)
         req[0:4], req[56] = self.MAGIC, 1
-        r = self.ask(bytes(req), 1024, lambda r: len(r) >= 41 and r[24])
+        r = self.wake(bytes(req))
         pm, sub = r[24], r[36]
         code = {(1, 48): 114, (1, 49): 192}.get((pm, sub)) or _PM.get(pm) or (50 if pm == 50 else 72)
         p = make_profile(code, pm, sub, jpeg=pm not in (32, 50), big=pm in (32, 50))
         if pm == 6:  # bu modelde cam ters takılı
             p = Profile(p.w, p.h, p.jpeg, p.big, 180, p.ccw)
         self.profile = p
+
+    def wake(self, req):
+        """Kimlik sorusu. Önceki program kareyi yarıda bıraktıysa ekran onun devamını
+        bekler ve susar; sırayla daha sert yollarla uyandırılır."""
+        good = lambda r: len(r) >= 41 and r[:4] == self.MAGIC and r[24]
+        steps = (("sor", lambda: None), ("yarım kareyi tamamla", self.finish_frame),
+                 ("usb sıfırla", self.usb_reset), ("aygıtı yeniden başlat", self.restart_device))
+        for name, step in steps:
+            try:
+                step()
+                r = self.ask(req, 1024, good, tries=2)
+                log.info("ekran cevap verdi (%s)", name)
+                return r
+            except PanelError as e:
+                log.info("uyandırma '%s' olmadı: %s", name, e)
+        raise PanelError("Ekran cevap vermiyor. Bilgisayarı tamamen kapatıp 10 saniye sonra aç.")
+
+    def finish_frame(self):
+        # En büyük ham kare + başlık; ekran eksik kalan kadarını yutar, sıfırları önemsemez.
+        for _ in range(13):
+            self.link.write(bytes(16384), 1000)
+        self.link.write(b"", 500)
+        time.sleep(0.3)
+        while self.link.read(1024, 100):
+            pass
+
+    def reopen(self):
+        for _ in range(20):
+            time.sleep(0.5)
+            try:
+                self.link = self.links[0](self.vid, self.pid)
+                return
+            except PanelError as e:
+                last = e
+        raise last
+
+    def usb_reset(self):
+        if self.link:
+            self.link.reset()
+        self.close()
+        self.reopen()
+
+    def restart_device(self):
+        self.close()
+        winusb.restart_device(self.vid, self.pid)
+        self.reopen()
 
     def packet(self, data):
         p, head = self.profile, bytearray(64)

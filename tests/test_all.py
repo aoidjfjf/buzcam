@@ -56,7 +56,7 @@ def opened(cls, reply, monkeypatch):
     p = cls(1, 2); link = FakeLink(reply); p.links = (link,); p.open(); link.w.clear(); return p, link
 
 def test_bulk(monkeypatch):
-    r = bytearray(1024); r[24] = 32
+    r = bytearray(1024); r[:4] = P.BulkPanel.MAGIC; r[24] = 32
     p, l = opened(P.BulkPanel, bytes(r), monkeypatch)
     assert (p.profile.w, p.profile.h, p.profile.jpeg, p.profile.big) == (320, 320, False, True)
     p.send(bytes(204800)); assert sum(map(len, l.w)) == 204864 and l.w[0][:8].hex() == "1234567803000000"
@@ -122,3 +122,16 @@ def test_store(tmp_path):
     s = store.Store(tmp_path); s["items"] = [{"path": "ğ.mp4"}]; s["gauge"]["dim"] = 5; s.save()
     s = store.Store(tmp_path); assert s["items"][0]["path"] == "ğ.mp4" and s["gauge"]["dim"] == 5 and s["gauge"]["style"] == "off"
     (tmp_path / "ayarlar.json").write_text("{bozuk"); assert store.Store(tmp_path)["fps"] == 30
+
+def test_half_frame_recovery(monkeypatch):
+    """Yarım karede kalmış ekran: eksik baytlar gelene kadar susar."""
+    class Stuck(FakeLink):
+        need = 100_000; out = b""
+        def write(s, d, ms=0):
+            d = bytes(d)
+            if s.need > 0: s.need -= len(d); return
+            if d[:4] == P.BulkPanel.MAGIC and len(d) == 64: s.out = s.reply
+        def read(s, n, ms=0): r, s.out = s.out, b""; return r
+    monkeypatch.setattr(P.time, "sleep", lambda s: None)
+    r = bytearray(64); r[:4] = P.BulkPanel.MAGIC; r[24] = 32
+    p = P.BulkPanel(1, 2); p.links = (Stuck(bytes(r)),); p.open(); assert p.profile.w == 320

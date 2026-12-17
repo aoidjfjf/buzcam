@@ -5,6 +5,7 @@ aygıtı tam olarak istenen VID/PID olan diske gönderilir; başka diske dokunul
 """
 import ctypes
 import re
+import subprocess
 import sys
 from ctypes import wintypes as w
 
@@ -78,6 +79,23 @@ def usb_devices():
         if ids and ids not in out:
             out.append(ids)
     return out
+
+
+def restart_device(vid, pid):
+    """Aygıtı Windows'ta kapatıp açar (kabloyu söküp takmaya yakın). Yönetici ister."""
+    cfg, n = _cfg(), w.ULONG()
+    if cfg.CM_Get_Device_ID_List_SizeW(ctypes.byref(n), "USB", 0x101) or not n.value:
+        raise PanelError("USB listesi okunamadı.")
+    buf = (ctypes.c_wchar * n.value)()
+    cfg.CM_Get_Device_ID_ListW("USB", buf, n, 0x101)
+    for i in _split(buf):
+        if parse_ids(i) == (vid, pid):
+            r = subprocess.run(["pnputil", "/restart-device", i], capture_output=True,
+                               creationflags=0x08000000, timeout=30)
+            if r.returncode:
+                raise PanelError(f"Aygıt yeniden başlatılamadı (kod {r.returncode}).")
+            return
+    raise PanelError("Aygıt listede yok.")
 
 
 def find_disk(vid, pid):
