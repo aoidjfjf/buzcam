@@ -59,6 +59,9 @@ def main():
             win_main.drop_filter = f
         except Exception:
             log.exception("sürükle-bırak kurulamadı")
+    if win:
+        from .system import repair_autostart
+        threading.Thread(target=repair_autostart, daemon=True).start()
     engine.start()
     if "--tepsi" not in sys.argv or not win_main.tray:
         win_main.show()

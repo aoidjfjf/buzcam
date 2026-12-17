@@ -80,20 +80,42 @@ def load_fonts():
         QFontDatabase.addApplicationFont(str(f))
 
 
-def app_icon():
-    pm = QPixmap(256, 256)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
+# Logo: soğutucu ekranının camında, buz parçalarından kırılmış bir "oynat" işareti.
+SHARDS = (("#E6F6F4", ((88, 60), (88, 138), (126, 120))), ("#7FC3CB", ((88, 138), (88, 196), (126, 120))),
+          ("#B4E0E2", ((88, 60), (126, 120), (206, 128))), ("#E8935A", ((88, 196), (126, 120), (206, 128))))
+
+
+def draw_logo(p, size):
     p.setRenderHint(QPainter.Antialiasing)
+    p.scale(size / 256, size / 256)
     p.setPen(Qt.NoPen)
-    p.setBrush(QColor("#223638"))
-    p.drawRoundedRect(QRectF(8, 8, 240, 240), 54, 54)
-    p.setBrush(QColor("#0A1011"))
-    p.drawRoundedRect(QRectF(38, 38, 180, 180), 30, 30)
-    p.setBrush(QColor(COPPER))
-    p.drawPolygon(QPolygonF([QPointF(100, 80), QPointF(100, 176), QPointF(178, 128)]))
-    p.end()
-    return QIcon(pm)
+    small = size <= 24
+    p.setBrush(QColor("#2E6068"))
+    p.drawRoundedRect(QRectF(4, 4, 248, 248), 60, 60)
+    if not small:
+        p.setBrush(QColor("#0B1517"))
+        p.drawRoundedRect(QRectF(24, 24, 208, 208), 44, 44)
+    k = 1.16 if small else 1.0
+    p.translate(128, 128)
+    p.scale(k, k)
+    p.translate(-137, -128)
+    for color, pts in SHARDS:
+        c = QColor(color)
+        p.setPen(QPen(c, 1.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))   # parçalar arası çizgi sızmasın
+        p.setBrush(c)
+        p.drawPolygon(QPolygonF([QPointF(*q) for q in pts]))
+
+
+def app_icon():
+    icon = QIcon()
+    for size in (16, 20, 24, 32, 40, 48, 64, 128, 256):
+        pm = QPixmap(size, size)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        draw_logo(p, size)
+        p.end()
+        icon.addPixmap(pm)
+    return icon
 
 
 def glyph(kind, size=20, color=TEXT):

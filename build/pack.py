@@ -33,7 +33,7 @@ subprocess.check_call([sys.executable,"-m","ziglang","cc","-target","x86_64-wind
 shutil.rmtree(O,ignore_errors=True); rt.mkdir(parents=True)
 for f in R.glob("*.dll"): shutil.copy(f,rt)
 for f in (R/"Library/bin").glob("*.dll"): shutil.copy(f,rt)
-shutil.copy(R/"pythonw.exe",rt); shutil.copy(R/"LICENSE_PYTHON.txt",rt)
+shutil.copy(R/"pythonw.exe",rt/"BuzcamApp.exe"); shutil.copy(R/"LICENSE_PYTHON.txt",rt)
 skip=shutil.ignore_patterns("test","tests","idlelib","tkinter","turtledemo","ensurepip","lib2to3","site-packages","__pycache__","*.pdb","_tkinter*","_test*","_sqlite3*","_ssl*","_hashlib*","sqlite3","venv","*.lib","*.exe")
 shutil.copytree(R/"Lib",rt/"Lib",ignore=skip); shutil.copytree(R/"DLLs",rt/"DLLs",ignore=skip)
 sp=rt/"Lib/site-packages"; sp.mkdir()
@@ -73,7 +73,7 @@ SYS=set("""kernel32 user32 gdi32 advapi32 shell32 ole32 oleaut32 ws2_32 winmm ve
 setupapi cfgmgr32 hid imm32 uxtheme dwmapi d3d9 d3d11 d3d12 dxgi dwrite d2d1 comdlg32 netapi32 userenv wtsapi32 mpr authz pdh iphlpapi psapi powrprof
 bcryptprimitives mfplat mf mfreadwrite strmiids avicap32 winspool.drv shcore api-ms ext-ms icuuc icuin icu opengl32 msvcrt ucrtbase ncrypt dbghelp comctl32 runtimeobject vfw32 dnsapi wldap32 propsys avrt mfuuid msimg32 normaliz dcomp synchronization""".split())
 bad=set(); have_root={f.name.lower() for f in rt.glob("*.dll")}
-for f in list(rt.rglob("*.dll"))+list(rt.rglob("*.pyd"))+[rt/"pythonw.exe",O/"Buzcam.exe"]:
+for f in list(rt.rglob("*.dll"))+list(rt.rglob("*.pyd"))+[rt/"BuzcamApp.exe",O/"Buzcam.exe"]:
     pe=pefile.PE(str(f),fast_load=True); pe.parse_data_directories([1,13])
     near={x.name.lower() for x in f.parent.iterdir()}|have_root
     top=f.relative_to(rt).parts if rt in f.parents else ()
@@ -88,5 +88,19 @@ for f in list(rt.rglob("*.dll"))+list(rt.rglob("*.pyd"))+[rt/"pythonw.exe",O/"Bu
             bad.add((str(f.relative_to(O)),n,attr[-12:]))
 for b in sorted(bad): print("EKSIK",b)
 print("Yukarıdaki EKSIK satırları yalnızca Windows'un kendi DLL'leri olmalı.")
+shutil.copy(P/"app.ico",O)
+nsis=C/"nsis"
+if not nsis.exists():
+    # makensis Linux için; başka sistemde PATH'teki makensis kullanılır
+    base="https://conda.anaconda.org/conda-forge/"
+    for sub,f in (("noarch","nsis-3.13-h4c425fd_0.conda"),("linux-64","nsis-3.13-hc6190d5_0.conda")):
+        z=zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(f"{base}{sub}/{f}").read()))
+        for n in z.namelist():
+            if n.startswith("pkg-"): tarfile.open(fileobj=zstandard.ZstdDecompressor().stream_reader(z.open(n)),mode="r|").extractall(nsis/sub,filter="data")
+ver=re.search(r'VERSION = "(.+)"',(P/"buzcam/__init__.py").read_text()).group(1)
+mk=shutil.which("makensis") or next(str(x) for x in (nsis/"linux-64").rglob("makensis") if x.is_file())
+share=next((x for x in (nsis/"noarch").rglob("Stubs") if x.is_dir()),None)
+import os
+subprocess.check_call([mk,"-V2","-INPUTCHARSET","UTF8",f"-DSURUM={ver}","kurulum.nsi"],cwd=P/"build",env={**os.environ,**({"NSISDIR":str(share.parent)} if share else {})})
 shutil.make_archive(str(P/"dist/Buzcam-Windows"),"zip",P/"dist","Buzcam")
 print(sum(f.stat().st_size for f in O.rglob("*") if f.is_file())/1e6,"MB")

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="140" alt="Buzcam logosu"></p>
+
 # Buzcam
 
 Thermalright sıvı soğutucuların ekranında istediğin videoyu oynatan, hafif bir Windows programı. TRCC'nin yerine geçer.
@@ -29,11 +31,11 @@ Soğutucunun ekranı yoksa, sadece RGB ışığı varsa ya da fan hızı ayarlam
 
 ## Kurulum
 
-1. [Releases](../../releases) sayfasından `Buzcam-Windows.zip` dosyasını indir ve bir klasöre çıkar.
+1. [Releases](../../releases) sayfasından `Buzcam-Kurulum.exe` dosyasını indir, aç ve kur. Masaüstüne Buzcam kısayolu gelir.
 2. TRCC'yi kapat. İki program ekranı aynı anda süremez.
-3. `Buzcam.exe`'yi aç ve yönetici iznini onayla. İzin, USB disk gibi görünen ekranlara komut göndermek ve TRCC'yi kapatabilmek için istenir.
+3. Buzcam'i aç ve yönetici iznini onayla. İzin, USB disk gibi görünen ekranlara komut göndermek ve TRCC'yi kapatabilmek için istenir.
 
-Program imzasız olduğu için Windows uyarı gösterebilir: **Ek bilgi > Yine de çalıştır**. İstersen aşağıdaki gibi kendin derle.
+Program imzasız olduğu için Windows uyarı gösterebilir: **Ek bilgi > Yine de çalıştır**. İstersen aşağıdaki gibi kendin derle. Kurmadan kullanmak için `Buzcam-Windows.zip` dosyasını bir klasöre çıkarman yeterli.
 
 ## Hangi ekranlar?
 
@@ -63,7 +65,7 @@ python -m buzcam
 python -m pytest tests
 ```
 
-Windows paketini üretmek için: `pip install zstandard pefile ziglang` ve ardından `python build/pack.py`. Sonuç `dist/` klasörüne çıkar.
+Windows paketini üretmek için: `pip install zstandard pefile ziglang` ve ardından `python build/pack.py`. Kurulum dosyası ve zip `dist/` klasörüne çıkar.
 
 ## Lisans ve teşekkür
 
@@ -79,4 +81,4 @@ Buzcam is a lightweight Windows app that plays any video on the LCD of Thermalri
 
 **Status:** tested on one real device, a Frozen Warframe Pro 360 (`87AD:70DB`, 320×320, up to 60 fps). Other USB ids are implemented but untested. The interface is in Turkish only for now.
 
-**Install:** download the zip from [Releases](../../releases), extract it, close TRCC, run `Buzcam.exe`.
+**Install:** download and run `Buzcam-Kurulum.exe` from [Releases](../../releases), close TRCC, start Buzcam. A portable zip is there too.

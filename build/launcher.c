@@ -5,7 +5,7 @@ int WINAPI wWinMain(HINSTANCE a,HINSTANCE b,LPWSTR args,int show){
   static wchar_t dir[32768],py[32800],cmd[65536],err[1024],msg[4096];
   GetModuleFileNameW(0,dir,32768);
   wchar_t *s=wcsrchr(dir,L'\\'); if(s)*s=0;
-  wcscpy(py,dir); wcscat(py,L"\\runtime\\pythonw.exe");
+  wcscpy(py,dir); wcscat(py,L"\\runtime\\BuzcamApp.exe");
   if(GetFileAttributesW(py)==INVALID_FILE_ATTRIBUTES){
     say(L"Program dosyalar\x0131 eksik. Zip'i \x00f6nce bir klas\x00f6re \x00e7\x0131kar, sonra oradaki Buzcam.exe'yi a\x00e7."); return 1; }
   wcscpy(cmd,L"\""); wcscat(cmd,py); wcscat(cmd,L"\" -m buzcam ");

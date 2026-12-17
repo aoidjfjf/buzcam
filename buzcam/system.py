@@ -65,6 +65,15 @@ def task_xml(path, user):
 </Task>"""
 
 
+def repair_autostart():
+    """Program başka klasöre taşındıysa açılış görevi yeni yeri göstersin."""
+    r = _sch("/query", "/tn", TASK, "/xml")
+    if r.returncode == 0 and str(exe()).lower().encode("ascii", "ignore") not in \
+            r.stdout.replace(b"\0", b"").lower():
+        log.info("açılış görevi güncelleniyor: %s", exe())
+        set_autostart(True)
+
+
 def set_autostart(on):
     if not IS_WIN:
         return False
