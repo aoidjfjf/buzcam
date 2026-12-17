@@ -1,0 +1,7 @@
+PySide6_Essentials>=6.8
+av>=14
+numpy
+psutil
+pyusb
+libusb-package; sys_platform == "win32"
+hidapi
